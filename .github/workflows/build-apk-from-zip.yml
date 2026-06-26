@@ -1,0 +1,70 @@
+name: Gerar APK pelo ZIP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalar unzip
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip
+
+      - name: Descompactar projeto
+        run: |
+          unzip "*.zip" -d projeto-extraido
+          find projeto-extraido -maxdepth 3 -type f | head -50
+
+      - name: Localizar pasta do app
+        run: |
+          APP_DIR=$(find projeto-extraido -name package.json -exec dirname {} \; | head -1)
+          echo "APP_DIR=$APP_DIR" >> $GITHUB_ENV
+          echo "Pasta encontrada: $APP_DIR"
+
+      - name: Instalar dependências
+        run: |
+          cd "$APP_DIR"
+          rm -rf node_modules package-lock.json android ios
+          npm config set registry https://registry.npmjs.org/
+          npm cache clean --force
+          npm install --legacy-peer-deps
+
+      - name: Gerar Android
+        run: |
+          cd "$APP_DIR"
+          npx expo prebuild --platform android --clean --non-interactive
+
+      - name: Compilar APK
+        run: |
+          cd "$APP_DIR/android"
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Separar APK
+        run: |
+          mkdir -p apk-final
+          find "$APP_DIR/android/app/build/outputs/apk" -name "*.apk" -exec cp {} apk-final/ \;
+          ls -lh apk-final
+
+      - name: Enviar APK para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: Balcao-Seguro-APK
+          path: apk-final/*.apk
