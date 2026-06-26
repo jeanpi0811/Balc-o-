@@ -1,0 +1,36 @@
+# dependencies
+node_modules/
+npm-debug.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+web-build/
+dist/
+.env
+.env.local
+.env.*.local
+
+# Expo
+.expo/
+.expo-shared/
+
+# Android
+android/
+*.apk
+*.aab
+
+# iOS
+*.xcworkspace
+ios/Pods/
+
+# misc
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Local Netlify folder
+.netlify
